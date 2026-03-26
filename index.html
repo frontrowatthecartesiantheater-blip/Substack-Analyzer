@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Substack Analyzer — Grow Your Substack With Faster Commenting</title>
+  <meta name="description" content="Chrome extension that scores Substack posts, extracts key insights, and drafts comments in your voice. Engage meaningfully in minutes, not hours.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --orange: #FF6719;
+      --orange-dark: #E85A10;
+      --orange-light: #FFF4ED;
+      --cream: #FFFBF7;
+      --cream-dark: #FFF0E0;
+      --text-primary: #1A1A1A;
+      --text-secondary: #555;
+      --text-muted: #888;
+      --white: #FFFFFF;
+      --border: #E8E8E8;
+      --font-serif: 'Lora', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --max-width: 1120px;
+      --section-padding: 96px 24px;
+      --radius: 12px;
+    }
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background: var(--white);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ─── HEADER ─── */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(255, 103, 25, 0.3);
+    }
+
+    .btn-large {
+      font-size: 1.0625rem;
+      padding: 14px 32px;
+      border-radius: 10px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--orange);
+      border: 2px solid var(--orange);
+    }
+
+    .btn-outline:hover {
+      background: var(--orange);
+      color: var(--white);
+      transform: translateY(-1px);
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      padding: 80px 24px 96px;
+      background: var(--cream);
+    }
+
+    .hero .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: center;
+    }
+
+    .hero h1 {
+      font-family: var(--font-serif);
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+
+    .hero-sub {
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 32px;
+      max-width: 500px;
+    }
+
+    .hero-cta {
+      margin-bottom: 24px;
+    }
+
+    .social-proof {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    .social-proof span {
+      display: flex;
+      gap: 2px;
+      font-size: 1rem;
+    }
+
+    /* Hero Mockup */
+    .mockup {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .mockup-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 16px;
+      background: #F5F5F5;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mockup-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #DDD;
+    }
+
+    .mockup-dot:nth-child(1) { background: #FF5F57; }
+    .mockup-dot:nth-child(2) { background: #FFBD2E; }
+    .mockup-dot:nth-child(3) { background: #28CA41; }
+
+    .mockup-url {
+      flex: 1;
+      margin-left: 8px;
+      background: var(--white);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .mockup-body {
+      padding: 24px;
+    }
+
+    .mockup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .mockup-title {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .mockup-score {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #E8F5E9;
+      color: #2E7D32;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+
+    .mockup-section {
+      margin-bottom: 16px;
+    }
+
+    .mockup-label {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .mockup-text {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .mockup-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      border-left: 3px solid var(--orange);
+      padding-left: 12px;
+      margin: 8px 0;
+    }
+
+    .mockup-comment {
+      background: var(--orange-light);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .mockup-comment-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .mockup-comment-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--orange);
+    }
+
+    .mockup-copy-btn {
+      background: var(--orange);
+      color: var(--white);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: default;
+    }
+
+    /* ─── PROBLEM ─── */
+    .problem {
+      padding: var(--section-padding);
+      background: var(--cream-dark);
+    }
+
+    .problem .container {
+      max-width: 720px;
+      text-align: center;
+    }
+
+    .problem h2 {
+      font-family: var(--font-serif);
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 24px;
+    }
+
+    .problem p {
+      font-size: 1.0625rem;
+      color: var(--text-secondary);
+      line-height: 1.8;
+    }
+
+    .problem p + p {
+      margin-top: 16px;
+    }
+
+    /* ─── FEATURES ─── */
+    .features {
+      padding: var(--section-padding);
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .section-header h2 {
+      font-family: var(--font-serif);
+      font-size: 2.25rem;
+      font-weight: 700;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+    }
+
+    .feature-card {
+      padding: 28px 24px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--orange);
+      box-shadow: 0 4px 20px rgba(255, 103, 25, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .feature-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* ─── HOW IT WORKS ─── */
+    .how-it-works {
+      padding: var(--section-padding);
+      background: var(--cream);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      position: relative;
+    }
+
+    .step {
+      text-align: center;
+      position: relative;
+      padding: 24px 16px;
+    }
+
+    .step-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--orange);
+      color: var(--white);
+      font-weight: 700;
+      font-size: 1.125rem;
+      margin-bottom: 16px;
+    }
+
+    .step h3 {
+      font-family: var(--font-serif);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .step p {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+    }
+
+    .step:not(:last-child)::after {
+      content: '→';
+      position: absolute;
+      right: -16px;
+      top: 36px;
+      font-size: 1.25rem;
+      color: var(--text-muted);
+    }
+
+    /* ─── PRICING ─── */
+    .pricing {
+      padding: var(--section-padding);
+    }
+
+    .pricing-card {
+      max-width: 480px;
+      margin: 0 auto;
+      text-align: center;
+      background: var(--white);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 48px 40px;
+    }
+
+    .pricing-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 32px;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      margin-bottom: 12px;
+    }
+
+    .price-item {
+      text-align: center;
+    }
+
+    .price-amount {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .price-label {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .pricing-note {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      margin: 24px 0;
+    }
+
+    .pricing-promo {
+      display: inline-block;
+      background: var(--orange-light);
+      color: var(--orange-dark);
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      margin-bottom: 28px;
+    }
+
+    .pricing-promo code {
+      font-weight: 700;
+      background: none;
+    }
+
+    /* ─── FINAL CTA ─── */
+    .final-cta {
+      padding: var(--section-padding);
+      background: linear-gradient(135deg, var(--orange) 0%, #FF8A47 100%);
+      color: var(--white);
+      text-align: center;
+    }
+
+    .final-cta h2 {
+      font-family: var(--font-serif);
+      font-size: 2.25rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .final-cta p {
+      font-size: 1.0625rem;
+      line-height: 1.7;
+      max-width: 600px;
+      margin: 0 auto 32px;
+      opacity: 0.95;
+    }
+
+    .btn-white {
+      background: var(--white);
+      color: var(--orange);
+      font-weight: 700;
+    }
+
+    .btn-white:hover {
+      background: var(--cream);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      padding: 32px 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--orange);
+    }
+
+    .footer-links span {
+      color: var(--border);
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      .hero .container {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      .hero h1 {
+        font-size: 2.25rem;
+      }
+
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .steps {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+      }
+
+      .step:not(:last-child)::after {
+        display: none;
+      }
+
+      .price-row {
+        gap: 32px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      :root {
+        --section-padding: 64px 20px;
+      }
+
+      .hero {
+        padding: 48px 20px 64px;
+      }
+
+      .hero h1 {
+        font-size: 1.875rem;
+      }
+
+      .hero-sub {
+        font-size: 1rem;
+      }
+
+      .section-header h2,
+      .problem h2 {
+        font-size: 1.625rem;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .steps {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .pricing-card {
+        padding: 32px 24px;
+      }
+
+      .price-amount {
+        font-size: 2rem;
+      }
+
+      .final-cta h2 {
+        font-size: 1.75rem;
+      }
+
+      .btn-large {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="container">
+      <a href="#" class="logo">Substack Analyzer</a>
+      <a href="CHROME_WEB_STORE_URL_PLACEHOLDER" class="btn btn-primary">Add to Chrome</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <h1>Grow Your Substack With Faster Commenting</h1>
+        <p class="hero-sub">Thoughtful comments drive subscribers. Substack Analyzer scores posts, extracts key insights, and drafts comments in your voice—so you can engage meaningfully in minutes, not hours.</p>
+        <div class="hero-cta">
+          <a href="CHROME_WEB_STORE_URL_PLACEHOLDER" class="btn btn-primary btn-large">Add to Chrome — It's Free to Start</a>
+        </div>
+        <div class="social-proof">
+          <span>⭐⭐⭐⭐⭐</span>
+          Built for Substack writers who want to grow
+        </div>
+      </div>
+      <div class="mockup">
+        <div class="mockup-bar">
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-url">substackanalyzer.app</div>
+        </div>
+        <div class="mockup-body">
+          <div class="mockup-header">
+            <div class="mockup-title">Substack Analyzer</div>
+            <div class="mockup-score">4/5 👍</div>
+          </div>
+          <div class="mockup-section">
+            <div class="mockup-label">Synopsis</div>
+            <p class="mockup-text">The author argues that consistency in publishing matters less than depth of engagement with readers. Building community through thoughtful responses creates more sustainable growth than any posting schedule.</p>
+          </div>
+          <div class="mockup-section">
+            <div class="mockup-label">Notable Quote</div>
+            <p class="mockup-quote">"The writers who grow fastest aren't the most prolific—they're the most present."</p>
+          </div>
+          <div class="mockup-section">
+            <div class="mockup-comment">
+              <div class="mockup-comment-header">
+                <span class="mockup-comment-label">💬 Connect Draft</span>
+                <span class="mockup-copy-btn">Copy</span>
+              </div>
+              This resonates with my experience. I shifted from 3x/week to 1x/week and spent the extra time in comments. My subscriber growth actually accelerated...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="problem">
+    <div class="container">
+      <h2>Commenting is the #1 growth strategy on Substack. But it's exhausting.</h2>
+      <p>Every growth guide says the same thing: comment thoughtfully on other writers' posts. It builds visibility, establishes expertise, and drives engaged subscribers.</p>
+      <p>But reading every post deeply? Crafting comments that add value? Finding the right angle? That takes hours you don't have.</p>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features">
+    <div class="container">
+      <div class="section-header">
+        <h2>Read Less. Comment More.</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="feature-icon">⚡</span>
+          <h3>Score in Seconds</h3>
+          <p>Instantly know if a post is worth your time. Get a 1–5 score based on actionable insights, originality, and relevance to your interests.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">📝</span>
+          <h3>Synopsis + Key Quotes</h3>
+          <p>Skip the skim. Get the core argument in 3 sentences and the most quotable lines—perfect for crafting a response.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">🎙️</span>
+          <h3>Comment Drafts in Your Voice</h3>
+          <p>Three ready-to-use comments (Challenge, Connect, Extend) written in YOUR style. Set up your voice profile once, and sound like yourself every time.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">🔍</span>
+          <h3>Optional Fact-Check</h3>
+          <p>For posts making big claims, verify with AI-powered research before you engage.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <h2>From URL to comment in 60 seconds</h2>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Paste</h3>
+          <p>Paste any Substack post URL</p>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Score</h3>
+          <p>Get a score, synopsis, and notable quotes</p>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Copy</h3>
+          <p>Copy a comment draft (or customize it)</p>
+        </div>
+        <div class="step">
+          <div class="step-number">4</div>
+          <h3>Post</h3>
+          <p>Post, engage, grow</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="pricing">
+    <div class="container">
+      <div class="section-header">
+        <h2>Simple, Pay-as-You-Go Pricing</h2>
+      </div>
+      <div class="pricing-card">
+        <div class="price-row">
+          <div class="price-item">
+            <div class="price-amount">$0.10</div>
+            <div class="price-label">per analysis</div>
+          </div>
+          <div class="price-item">
+            <div class="price-amount">$0.25</div>
+            <div class="price-label">with research verification</div>
+          </div>
+        </div>
+        <p class="pricing-note">No subscription. No monthly fees. Add credits when you need them.</p>
+        <div class="pricing-promo">🎉 Launch special: Use code <code>LAUNCH</code> for $1 in free credits</div>
+        <div>
+          <a href="CHROME_WEB_STORE_URL_PLACEHOLDER" class="btn btn-primary btn-large">Get Started Free →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final-cta">
+    <div class="container">
+      <h2>Stop skimming. Start connecting.</h2>
+      <p>The writers growing fastest on Substack aren't just publishing—they're showing up in comment sections, building real relationships. Substack Analyzer helps you do that at scale, without losing your authentic voice.</p>
+      <a href="CHROME_WEB_STORE_URL_PLACEHOLDER" class="btn btn-white btn-large">Add to Chrome</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-links">
+      <span>&copy; 2026 Substack Analyzer</span>
+      <span>·</span>
+      <a href="#">Privacy</a>
+      <span>·</span>
+      <a href="#">Contact</a>
+    </div>
+  </footer>
+
+</body>
+</html>
